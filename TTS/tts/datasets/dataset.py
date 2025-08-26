@@ -15,7 +15,7 @@ from torch.utils.data import Dataset
 from TTS.tts.utils.data import prepare_data, prepare_stop_target, prepare_tensor
 from TTS.utils.audio import AudioProcessor
 from TTS.utils.audio.numpy_transforms import compute_energy as calculate_energy
-
+import pickle
 logger = logging.getLogger(__name__)
 
 # to prevent too many open files error as suggested here
@@ -113,6 +113,8 @@ class TTSDataset(Dataset):
         language_id_mapping: dict | None = None,
         use_noise_augment: bool = False,
         start_by_longest: bool = False,
+        resort:bool =True,
+        sorted_name:str|None=None,
     ) -> None:
         """Generic 📂 data loader for `tts` models. It is configurable for different outputs and needs.
 
@@ -198,6 +200,9 @@ class TTSDataset(Dataset):
         self.rescue_item_idx = 1
         self.pitch_computed = False
         self.tokenizer = tokenizer
+        
+        self.resort=resort
+        self.sorted_name=sorted_name
 
         if self.tokenizer.use_phonemes:
             self.phoneme_dataset = PhonemeDataset(
@@ -348,7 +353,7 @@ class TTSDataset(Dataset):
     @staticmethod
     def _compute_lengths(samples):
         new_samples = []
-        for item in samples:
+        for item in tqdm.auto.tqdm(samples, desc="Processing", unit="item"):
             try:
                 audio_length = get_audio_size(item["audio_file"])
             except RuntimeError:
@@ -400,8 +405,16 @@ class TTSDataset(Dataset):
         r"""Sort `items` based on text length or audio length in ascending order. Filter out samples out or the length
         range.
         """
-        samples = self._compute_lengths(self.samples)
-
+        logger.debug("start self._compute_lengths")
+        if self.resort :
+            logger.debug(f"sorted_name:{self.sorted_name}")
+            samples = self._compute_lengths(self.samples)
+            with open(f"{self.sorted_name}.pkl", "wb") as f:
+                pickle.dump(samples, f)      
+        else:
+            with open(f"{self.sorted_name}.pkl", "rb") as f:
+                samples = pickle.load(f)
+        logger.debug("finish self._compute_lengths")
         # sort items based on the sequence length in ascending order
         text_lengths = [i["text_length"] for i in samples]
         audio_lengths = [i["audio_length"] for i in samples]

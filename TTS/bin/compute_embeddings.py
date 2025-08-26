@@ -169,7 +169,6 @@ def compute_embeddings(
         speaker_mapping[embedding_key] = {}
         speaker_mapping[embedding_key]["name"] = class_name
         speaker_mapping[embedding_key]["embedding"] = embedd
-
     if speaker_mapping:
         # save speaker_mapping if target dataset is defined
         if os.path.isdir(output_path):

@@ -477,8 +477,13 @@ class Vits(BaseTTS):
         tokenizer: Union["TTSTokenizer", None] = None,
         speaker_manager: SpeakerManager | None = None,
         language_manager: LanguageManager | None = None,
+        resort:bool =True,
+        sorted_name:str|None=None,
     ):
         super().__init__(config, ap, tokenizer, speaker_manager, language_manager)
+        
+        self.resort=resort
+        self.sorted_name=sorted_name
 
         self.init_multispeaker(config)
         self.init_multilingual(config)
@@ -1348,6 +1353,7 @@ class Vits(BaseTTS):
             loader = None
         else:
             # init dataloader
+            logger.debug("init dataloader VitsDataset ")
             dataset = VitsDataset(
                 model_args=self.args,
                 samples=samples,
@@ -1360,18 +1366,26 @@ class Vits(BaseTTS):
                 precompute_num_workers=config.precompute_num_workers,
                 tokenizer=self.tokenizer,
                 start_by_longest=config.start_by_longest,
+                resort=self.resort,
+                sorted_name=self.sorted_name
             )
-
+            logger.debug("init finished dataloader VitsDataset ")
             # wait all the DDP process to be ready
             if num_gpus > 1:
                 dist.barrier()
 
             # sort input sequences from short to long
+            logger.debug("start  sort input sequences from short to long ")
             dataset.preprocess_samples()
-
+            logger.debug("finish  sort input sequences from short to long ")
             # get samplers
+            logger.debug("start self.get_sampler(config, dataset, num_gpus)")
             sampler = self.get_sampler(config, dataset, num_gpus)
+            logger.debug("finish self.get_sampler(config, dataset, num_gpus)")
+            logger.debug(f"sampler is None ->{sampler is None}")
+
             if sampler is None:
+                logger.debug("init DataLoader Vits if sampler is  None")
                 loader = DataLoader(
                     dataset,
                     batch_size=config.eval_batch_size if is_eval else config.batch_size,
@@ -1381,8 +1395,10 @@ class Vits(BaseTTS):
                     num_workers=config.num_eval_loader_workers if is_eval else config.num_loader_workers,
                     pin_memory=False,
                 )
+                logger.debug("init finished DataLoader Vits if sampler is  None")
             else:
                 if num_gpus > 1:
+                    logger.debug("init DataLoader Vits if sampler is not  None num_gpus > 1")
                     loader = DataLoader(
                         dataset,
                         sampler=sampler,
@@ -1391,7 +1407,9 @@ class Vits(BaseTTS):
                         num_workers=config.num_eval_loader_workers if is_eval else config.num_loader_workers,
                         pin_memory=False,
                     )
+                    logger.debug("finish DataLoader Vits if sampler is not  None num_gpus > 1")
                 else:
+                    logger.debug("init DataLoader Vits if sampler is not  None")
                     loader = DataLoader(
                         dataset,
                         batch_sampler=sampler,
@@ -1399,6 +1417,7 @@ class Vits(BaseTTS):
                         num_workers=config.num_eval_loader_workers if is_eval else config.num_loader_workers,
                         pin_memory=False,
                     )
+                    logger.debug("init finished DataLoader Vits if sampler is not  None")
         return loader
 
     def get_optimizer(self) -> list:
@@ -1555,7 +1574,8 @@ class Vits(BaseTTS):
             speaker_manager.init_encoder(
                 config.model_args.speaker_encoder_model_path, config.model_args.speaker_encoder_config_path
             )
-        return Vits(new_config, ap, tokenizer, speaker_manager, language_manager)
+        # print(f"config.sorted_name={config.sorted_name}")
+        return Vits(new_config, ap, tokenizer, speaker_manager, language_manager,resort=config.resort,sorted_name=config.sorted_name)
 
     def export_onnx(self, output_path: str = "coqui_vits.onnx", verbose: bool = True):
         """Export model to ONNX format for inference

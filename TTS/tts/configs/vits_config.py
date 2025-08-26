@@ -168,6 +168,10 @@ class VitsConfig(BaseTTSConfig):
     use_d_vector_file: bool = False
     d_vector_file: list[str] = None
     d_vector_dim: int = None
+    
+    
+    resort:bool|None = None
+    sorted_name:str|None = None
 
     def __post_init__(self):
         for key, val in self.model_args.items():

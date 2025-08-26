@@ -33,7 +33,7 @@ def main():
 
     # If you want to do transfer learning and speedup your training you can set here the path to the original YourTTS model
     RESTORE_PATH = None  # "/root/.local/share/tts/tts_models--multilingual--multi-dataset--your_tts/model_file.pth"
-
+    RESTORE_PATH = '~/.local/share/tts/tts_models--multilingual--multi-dataset--your_tts/model_file.pth'
     # This paramter is useful to debug, it skips the training epochs and just do the evaluation  and produce the test sentences
     SKIP_TRAIN_EPOCH = False
 

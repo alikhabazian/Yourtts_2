@@ -69,10 +69,12 @@ class TTSTokenizer:
     def encode(self, text: str) -> list[int]:
         """Encodes a string of text as a sequence of IDs."""
         token_ids = []
+        # logger.debug(f"Ali:self.characters:{self.characters}")
         for char in text:
             try:
                 idx = self.characters.char_to_id(char)
                 token_ids.append(idx)
+                # logger.debug(f"Ali: char:{char}-> idx:{idx}")
             except KeyError:
                 # discard but store not found characters
                 if char not in self.not_found_characters:
